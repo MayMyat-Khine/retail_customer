@@ -4,7 +4,8 @@ import 'package:retail_customer/providers/cart_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/currency_rate_provider.dart';
 import 'package:retail_customer/providers/product_provider.dart';
-import 'package:retail_customer/screens/products/catalog_screen.dart';
+import 'package:retail_customer/screens/home/home_screen.dart';
+import 'package:retail_customer/screens/products/categories_screen.dart';
 import 'package:retail_customer/screens/cart/cart_screen.dart';
 import 'package:retail_customer/screens/orders/orders_screen.dart';
 import 'package:retail_customer/screens/profile/profile_screen.dart';
@@ -23,59 +24,97 @@ class _MainShellState extends State<MainShell> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      // Safety net so every price-bearing screen has a currency
-      // (no-op when already loaded).
       context.read<CountryProvider>().loadCountries();
       context.read<CurrencyRateProvider>().loadRates();
       context.read<ProductProvider>().fetchProducts();
     });
   }
 
+  void _onTab(int i) => setState(() => _index = i);
+
   @override
   Widget build(BuildContext context) {
     final cartCount = context.watch<CartProvider>().items.length;
 
     final pages = [
-      const CatalogScreen(),
+      HomeScreen(onNavigateTab: _onTab),
+      const CategoriesScreen(),
       const CartScreen(),
       const OrdersScreen(),
-      const ProfileScreen(),
+      ProfileScreen(onNavigateToOrders: () => _onTab(3)),
     ];
 
     return Scaffold(
       body: pages[_index],
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.storefront_outlined),
-            selectedIcon: Icon(Icons.storefront),
-            label: 'Shop',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart_outlined),
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _navItem(0, Icons.home, Icons.home, 'Home'),
+                _navItem(1, Icons.grid_view_outlined, Icons.grid_view, 'Categories'),
+                _navItemWithBadge(2, Icons.shopping_bag_outlined, Icons.shopping_bag, 'Cart', cartCount),
+                _navItem(3, Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
+                _navItem(4, Icons.person_outline, Icons.person, 'Profile'),
+              ],
             ),
-            selectedIcon: Badge(
-              isLabelVisible: cartCount > 0,
-              label: Text('$cartCount'),
-              child: const Icon(Icons.shopping_cart),
-            ),
-            label: 'Cart',
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Orders',
+        ),
+      ),
+    );
+  }
+
+  Widget _navItem(int idx, IconData outline, IconData filled, String label) {
+    final active = _index == idx;
+    const rose = Color(0xFFF43F5E);
+    return GestureDetector(
+      onTap: () => _onTab(idx),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(active ? filled : outline, color: active ? rose : const Color(0xFF6B7280), size: 24),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: active ? rose : const Color(0xFF6B7280))),
+        ],
+      ),
+    );
+  }
+
+  Widget _navItemWithBadge(int idx, IconData outline, IconData filled, String label, int count) {
+    final active = _index == idx;
+    const rose = Color(0xFFF43F5E);
+    return GestureDetector(
+      onTap: () => _onTab(idx),
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(active ? filled : outline, color: active ? rose : const Color(0xFF6B7280), size: 24),
+              if (count > 0)
+                Positioned(
+                  right: -6,
+                  top: -4,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+                    decoration: const BoxDecoration(color: rose, shape: BoxShape.circle),
+                    constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                    child: Text('$count', style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w700), textAlign: TextAlign.center),
+                  ),
+                ),
+            ],
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: active ? FontWeight.w700 : FontWeight.w500, color: active ? rose : const Color(0xFF6B7280))),
         ],
       ),
     );

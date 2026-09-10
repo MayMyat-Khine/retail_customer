@@ -7,7 +7,6 @@ import 'package:retail_customer/providers/order_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/branch_provider.dart';
 import 'package:retail_customer/screens/orders/voucher_screen.dart';
-// error dialog handled in build via post frame callback
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -16,20 +15,13 @@ class OrdersScreen extends StatefulWidget {
   State<OrdersScreen> createState() => _OrdersScreenState();
 }
 
-class _OrdersScreenState extends State<OrdersScreen>
-    with SingleTickerProviderStateMixin {
+class _OrdersScreenState extends State<OrdersScreen> with SingleTickerProviderStateMixin {
   late TabController _tabs;
   final _searchCtrl = TextEditingController();
   Timer? _debounce;
-  static const List<String> _statuses = [
-    'All',
-    'Pending',
-    'Confirmed',
-    'Preparing',
-    'Ready',
-    'Completed',
-    'Cancelled',
-  ];
+  static const List<String> _statuses = ['All', 'Pending', 'Confirmed', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
+  static const _rose = Color(0xFFF43F5E);
+  static const _bg = Color(0xFFFAF6F3);
 
   @override
   void initState() {
@@ -61,7 +53,6 @@ class _OrdersScreenState extends State<OrdersScreen>
   Widget build(BuildContext context) {
     final prov = context.watch<OrderProvider>();
 
-    // Show error dialog if provider reports an error
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (prov.error != null && prov.error!.isNotEmpty) {
         if (!isShowingGlobalError) {
@@ -69,13 +60,7 @@ class _OrdersScreenState extends State<OrdersScreen>
             context: context,
             builder: (ctx) => AlertDialog(
               title: const Text('Error'),
-              // content: Text(prov.error.toString()),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(ctx),
-                  child: const Text('OK'),
-                ),
-              ],
+              actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK'))],
             ),
           );
           prov.clearError();
@@ -84,48 +69,39 @@ class _OrdersScreenState extends State<OrdersScreen>
     });
 
     return Scaffold(
+      backgroundColor: _bg,
       appBar: AppBar(
-        title: const Text('My Orders'),
+        backgroundColor: _bg,
+        title: const Text('My Orders', style: TextStyle(fontWeight: FontWeight.w700)),
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
           onTap: (_) => _refetch(),
+          labelColor: _rose,
+          unselectedLabelColor: const Color(0xFF6B7280),
+          indicatorColor: _rose,
+          indicatorWeight: 2.5,
+          labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
           tabs: _statuses.map((s) => Tab(text: s)).toList(),
         ),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _refetch,
-          ),
-        ],
+        actions: [IconButton(icon: const Icon(Icons.refresh), onPressed: _refetch)],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
             child: TextField(
               controller: _searchCtrl,
               decoration: InputDecoration(
                 hintText: 'Search orders',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
                 suffixIcon: _searchCtrl.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear),
-                        onPressed: () {
-                          _searchCtrl.clear();
-                          _refetch();
-                        },
-                      )
+                    ? IconButton(icon: const Icon(Icons.clear, size: 18), onPressed: () { _searchCtrl.clear(); _refetch(); })
                     : null,
-                border: const OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(vertical: 4),
               ),
               onChanged: (value) {
                 _debounce?.cancel();
-                _debounce = Timer(
-                  const Duration(milliseconds: 400),
-                  _refetch,
-                );
+                _debounce = Timer(const Duration(milliseconds: 400), _refetch);
               },
             ),
           ),
@@ -142,69 +118,69 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   Widget _list(OrderProvider prov, String status) {
     if (prov.loading && prov.orders.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: CircularProgressIndicator(color: _rose));
     }
     final list = prov.byStatus(status);
     if (list.isEmpty) {
-      return Center(child: Text(prov.error ?? 'No orders'));
+      return Center(child: Text(prov.error ?? 'No orders', style: const TextStyle(color: Color(0xFF6B7280))));
     }
     return NotificationListener<ScrollEndNotification>(
       onNotification: (notification) {
-        if (notification.metrics.extentAfter <= 0 &&
-            prov.hasMore &&
-            !prov.loading &&
-            !prov.loadingMore) {
+        if (notification.metrics.extentAfter <= 0 && prov.hasMore && !prov.loading && !prov.loadingMore) {
           prov.fetch(loadMore: true);
         }
         return false;
       },
       child: ListView.builder(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
         itemCount: list.length + (prov.hasMore ? 1 : 0),
         itemBuilder: (context, i) {
           if (i >= list.length) {
-            return const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator()),
-            );
+            return const Padding(padding: EdgeInsets.symmetric(vertical: 16), child: Center(child: CircularProgressIndicator(color: _rose)));
           }
           final o = list[i];
           DateTime? created;
           if (o.createdAt != null) created = DateTime.tryParse(o.createdAt!);
-          return Card(
-            child: ListTile(
-              title: Text(
-                'Order ${(o.id ?? "").length > 10 ? o.id!.substring(0, 10) : o.id}…',
-              ),
-              subtitle: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      _statusChip(o.status),
-                      const SizedBox(width: 8),
-                      Text('${o.totalItems} items • '
-                          '${context.watch<CountryProvider>().formatPrice(o.totalAmount)}'),
-                    ],
-                  ),
-                  if (created != null)
-                    Text(DateFormat.yMMMd().add_jm().format(created.toLocal())),
-                ],
-              ),
-              isThreeLine: created != null,
-              trailing: const Icon(Icons.chevron_right),
+          final totalText = context.watch<CountryProvider>().formatPrice(o.totalAmount);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: Colors.grey.shade100)),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
               onTap: () async {
-                final full =
-                    await context.read<OrderProvider>().getById(o.pathId) ?? o;
+                final full = await context.read<OrderProvider>().getById(o.pathId) ?? o;
                 if (context.mounted) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => VoucherScreen(order: full),
-                    ),
-                  );
+                  Navigator.push(context, MaterialPageRoute(builder: (_) => VoucherScreen(order: full)));
                 }
               },
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('Order ${(o.id ?? "").length > 10 ? o.id!.substring(0, 10) : o.id}…', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Color(0xFF111827)))),
+                        _statusChip(o.status),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text('${o.totalItems} items', style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                        if (created != null) ...[
+                          const Text(' • ', style: TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                          Text(DateFormat.yMMMd().format(created.toLocal()), style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280))),
+                        ],
+                        const Spacer(),
+                        const Icon(Icons.chevron_right, size: 18, color: Color(0xFF6B7280)),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(totalText, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: _rose)),
+                  ],
+                ),
+              ),
             ),
           );
         },
@@ -216,9 +192,10 @@ class _OrdersScreenState extends State<OrdersScreen>
     final s = (status ?? '').trim();
     final label = _canonicalStatus(s);
     final color = _statusColor(label);
-    return Chip(
-      label: Text(label, style: const TextStyle(color: Colors.white)),
-      backgroundColor: color,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(20)),
+      child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: color)),
     );
   }
 
@@ -235,20 +212,13 @@ class _OrdersScreenState extends State<OrdersScreen>
 
   Color _statusColor(String canonical) {
     switch (canonical) {
-      case 'Pending':
-        return Colors.orange;
-      case 'Confirmed':
-        return Colors.blue;
-      case 'Preparing':
-        return Colors.indigo;
-      case 'Ready':
-        return Colors.teal;
-      case 'Completed':
-        return Colors.green;
-      case 'Cancelled':
-        return Colors.red;
-      default:
-        return Colors.grey;
+      case 'Pending': return Colors.orange;
+      case 'Confirmed': return Colors.blue;
+      case 'Preparing': return Colors.indigo;
+      case 'Ready': return Colors.teal;
+      case 'Completed': return Colors.green;
+      case 'Cancelled': return Colors.red;
+      default: return Colors.grey;
     }
   }
 }

@@ -7,7 +7,6 @@ import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/currency_rate_provider.dart';
 import 'package:retail_customer/providers/product_provider.dart';
 import 'package:retail_customer/screens/products/product_detail_screen.dart';
-// error dialog handled in build via post frame callback
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -21,6 +20,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final _scrollController = ScrollController();
   Timer? _debounce;
 
+  static const _rose = Color(0xFFF43F5E);
+
   @override
   void initState() {
     super.initState();
@@ -30,8 +31,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void _loadMoreWhenNeeded() {
     if (_scrollController.position.extentAfter >= 300) return;
     final prod = context.read<ProductProvider>();
-    // Don't hit the API once the loaded page has reached the server's total,
-    // or while a request is already in flight.
     if (!prod.hasMore || prod.loading || prod.loadingMore) return;
     prod.fetchProducts(loadMore: true);
   }
@@ -53,61 +52,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
     final rates = context.watch<CurrencyRateProvider>();
     final branch = context.watch<BranchProvider>();
 
-    // Show error dialog if provider reports an error
-    // WidgetsBinding.instance.addPostFrameCallback((_) {
-    //   if (prod.error != null && prod.error!.isNotEmpty) {
-    //     showDialog<void>(
-    //       context: context,
-    //       builder: (ctx) => AlertDialog(
-    //         title: const Text('Error'),
-    //         content: Text(prod.error!),
-    //         actions: [
-    //           TextButton(
-    //             onPressed: () => Navigator.pop(ctx),
-    //             child: const Text('OK'),
-    //           ),
-    //         ],
-    //       ),
-    //     );
-    //     prod.clearError();
-    //   }
-    // });
-
     return Scaffold(
+      backgroundColor: const Color(0xFFFAF6F3),
       appBar: AppBar(
-        title:
-            // branch.branches.isNotEmpty
-            //     ? DropdownButtonHideUnderline(
-            //         child: DropdownButton<String>(
-            //           value: branch.activeBranchId,
-            //           items: branch.branches
-            //               .map((b) => DropdownMenuItem(
-            //                     value: b.pathId,
-            //                     child: Text(
-            //                       b.name,
-            //                       style: TextStyle(
-            //                         fontWeight: branch.activeBranchId == b.pathId
-            //                             ? FontWeight.bold
-            //                             : FontWeight.normal,
-            //                       ),
-            //                     ),
-            //                   ))
-            //               .toList(),
-            //           onChanged: (id) {
-            //             if (id == null) return;
-            //             final b = branch.branches.firstWhere((e) => e.pathId == id);
-            //             branch.setActive(b);
-            //             prod.fetch(branchId: id);
-            //           },
-            //         ),
-            //       )
-            //     :
-            const Text('Shop'),
+        backgroundColor: const Color(0xFFFAF6F3),
+        title: const Text('Shop', style: TextStyle(fontWeight: FontWeight.w700)),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: () =>
-                prod.fetchProducts(branchId: branch.activeBranchId),
+            onPressed: () => prod.fetchProducts(branchId: branch.activeBranchId),
           ),
         ],
       ),
@@ -118,211 +71,136 @@ class _CatalogScreenState extends State<CatalogScreen> {
               content: Text(prod.error ?? 'Offline – cached catalog'),
               actions: [
                 TextButton(
-                  onPressed: () =>
-                      prod.fetchProducts(branchId: branch.activeBranchId),
+                  onPressed: () => prod.fetchProducts(branchId: branch.activeBranchId),
                   child: const Text('Retry'),
                 ),
               ],
             ),
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: TextField(
-                controller: _search,
-                decoration: InputDecoration(
-                  hintText: 'Search products',
-                  prefixIcon: const Icon(Icons.search),
-                  suffixIcon: _search.text.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear),
-                          onPressed: () {
-                            _debounce?.cancel();
-                            _search.clear();
-                            prod.fetchProducts(
-                                branchId: branch.activeBranchId, search: "");
-                          },
-                        )
-                      : null,
-                ),
-                onChanged: (value) async {
-                  _debounce?.cancel();
-                  _debounce = Timer(const Duration(milliseconds: 500), () {
-                    prod.fetchProducts(
-                      branchId: branch.activeBranchId,
-                      search: value.trim().isEmpty ? null : value.trim(),
-                    );
-                  });
-                }),
+              controller: _search,
+              decoration: InputDecoration(
+                hintText: 'Search products',
+                prefixIcon: const Icon(Icons.search, color: Color(0xFF6B7280)),
+                suffixIcon: _search.text.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear, size: 18),
+                        onPressed: () {
+                          _debounce?.cancel();
+                          _search.clear();
+                          prod.fetchProducts(branchId: branch.activeBranchId, search: "");
+                          setState(() {});
+                        },
+                      )
+                    : null,
+              ),
+              onChanged: (value) async {
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 500), () {
+                  prod.fetchProducts(
+                    branchId: branch.activeBranchId,
+                    search: value.trim().isEmpty ? null : value.trim(),
+                  );
+                });
+                setState(() {});
+              },
+            ),
           ),
           Expanded(
             child: prod.loading && prod.products.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: CircularProgressIndicator(color: _rose))
                 : prod.products.isEmpty
-                    ? const Center(child: Text('No products'))
+                    ? const Center(child: Text('No products', style: TextStyle(color: Color(0xFF6B7280))))
                     : GridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           childAspectRatio: 0.72,
-                          crossAxisSpacing: 10,
-                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
                         ),
                         controller: _scrollController,
-                        itemCount:
-                            prod.products.length + (prod.loadingMore ? 1 : 0),
+                        itemCount: prod.products.length + (prod.loadingMore ? 1 : 0),
                         itemBuilder: (context, i) {
                           if (i == prod.products.length) {
                             return const Center(
                               child: Padding(
                                 padding: EdgeInsets.all(16),
-                                child: CircularProgressIndicator(),
+                                child: CircularProgressIndicator(color: _rose),
                               ),
                             );
                           }
                           final p = prod.products[i];
                           final stock = p.stockForBranch(branch.activeBranchId);
                           final low = p.isLowStock(branch.activeBranchId);
-                          return Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ProductDetailScreen(
-                                        productId: p.pathId),
-                                  ),
-                                );
-                              },
+                          final resolved = rates.resolvePrice(p.prices, currency);
+                          final usdRef = rates.usdReference(resolved);
+                          final priceText = rates.formatAmount(resolved?.amount ?? 0, resolved?.currency);
+
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => ProductDetailScreen(productId: p.pathId),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(color: Colors.grey.shade100),
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
                                   Expanded(
-                                    child: Container(
-                                      color: Colors.grey.shade200,
-                                      child: p.imageUrl != null &&
-                                              p.imageUrl!.isNotEmpty
-                                          ? Image.network(p.imageUrl!.first,
-                                              fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) =>
-                                                  const Icon(Icons.image,
-                                                      size: 48))
-                                          : const Icon(Icons.shopping_bag,
-                                              size: 48, color: Colors.grey),
+                                    child: ClipRRect(
+                                      borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                                      child: Container(
+                                        color: const Color(0xFFFFF1F2),
+                                        child: p.imageUrl != null && p.imageUrl!.isNotEmpty
+                                            ? Image.network(
+                                                p.imageUrl!.first,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (_, __, ___) => const Icon(Icons.image, size: 40, color: Colors.grey),
+                                              )
+                                            : const Icon(Icons.shopping_bag, size: 40, color: Colors.grey),
+                                      ),
                                     ),
                                   ),
                                   Padding(
-                                    padding: const EdgeInsets.all(8),
+                                    padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
                                     child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                                      crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(
-                                          p.productName,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                              fontWeight: FontWeight.w600),
-                                        ),
+                                        Text(p.productName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF111827))),
                                         if ((p.unit ?? '').isNotEmpty)
-                                          Text(
-                                            p.unit!,
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                          ),
-                                        Builder(builder: (context) {
-                                          final resolved = rates.resolvePrice(
-                                              p.prices, currency);
-                                          final usdRef =
-                                              rates.usdReference(resolved);
-                                          return Text.rich(
-                                            TextSpan(
-                                              text: rates.formatAmount(
-                                                resolved?.amount ?? 0,
-                                                resolved?.currency,
-                                              ),
-                                              children: [
-                                                if (usdRef != null)
-                                                  TextSpan(
-                                                    text: '  ($usdRef)',
-                                                    style: TextStyle(
-                                                      fontSize: 10,
-                                                      fontWeight:
-                                                          FontWeight.w400,
-                                                      color: Theme.of(context)
-                                                          .colorScheme
-                                                          .onSurfaceVariant,
-                                                    ),
-                                                  ),
-                                              ],
-                                            ),
-                                            style: TextStyle(
-                                              color: Theme.of(context)
-                                                  .colorScheme
-                                                  .primary,
-                                              fontWeight: FontWeight.bold,
-                                            ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          );
-                                        }),
+                                          Text(p.unit!, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280))),
+                                        const SizedBox(height: 4),
                                         Row(
                                           children: [
                                             Expanded(
-                                              child: Text(
-                                                stock > 0
-                                                    ? (low
-                                                        ? 'Low stock'
-                                                        : 'In stock')
-                                                    : 'Out of stock',
-                                                style: TextStyle(
-                                                  fontSize: 11,
-                                                  color: stock <= 0
-                                                      ? Colors.red
-                                                      : low
-                                                          ? Colors.orange
-                                                          : Colors.green,
-                                                ),
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(priceText, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: _rose)),
+                                                  if (usdRef != null) Text(usdRef, style: const TextStyle(fontSize: 10, color: Color(0xFF6B7280))),
+                                                  Text(
+                                                    stock > 0 ? (low ? 'Low stock' : 'In stock') : 'Out of stock',
+                                                    style: TextStyle(fontSize: 10, color: stock <= 0 ? Colors.red : low ? Colors.orange : Colors.green, fontWeight: FontWeight.w500),
+                                                  ),
+                                                ],
                                               ),
                                             ),
-                                            // IconButton(
-                                            //   iconSize: 20,
-                                            //   padding: EdgeInsets.zero,
-                                            //   constraints:
-                                            //       const BoxConstraints(),
-                                            //   icon: const Icon(
-                                            //       Icons.add_shopping_cart),
-                                            //   onPressed: stock > 0
-                                            //       ? () async {
-                                            //           final err =
-                                            //               await cart.add(
-                                            //             p,
-                                            //             branchId: branch
-                                            //                 .activeBranchId,
-                                            //             maxStock: stock,
-                                            //           );
-                                            //           if (context.mounted) {
-                                            //             ScaffoldMessenger.of(
-                                            //                     context)
-                                            //                 .showSnackBar(
-                                            //               SnackBar(
-                                            //                 content: Text(err ??
-                                            //                     'Added to cart'),
-                                            //                 duration:
-                                            //                     const Duration(
-                                            //                         seconds: 1),
-                                            //               ),
-                                            //             );
-                                            //           }
-                                            //         }
-                                            //       : null,
-                                            // ),
+                                            Container(
+                                              width: 32,
+                                              height: 32,
+                                              decoration: const BoxDecoration(color: _rose, shape: BoxShape.circle),
+                                              child: const Icon(Icons.add, size: 18, color: Colors.white),
+                                            ),
                                           ],
                                         ),
                                       ],
