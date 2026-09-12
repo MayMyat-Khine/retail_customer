@@ -5,6 +5,8 @@ import 'package:retail_customer/providers/branch_provider.dart';
 import 'package:retail_customer/providers/cart_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/currency_rate_provider.dart';
+import 'package:retail_customer/providers/brand_provider.dart';
+import 'package:retail_customer/providers/category_provider.dart';
 import 'package:retail_customer/providers/order_provider.dart';
 import 'package:retail_customer/providers/product_provider.dart';
 import 'package:retail_customer/providers/profile_provider.dart';
@@ -71,6 +73,8 @@ class RetailCustomerApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => CurrencyRateProvider()),
         ChangeNotifierProvider(create: (_) => BranchProvider()),
         ChangeNotifierProvider(create: (_) => ProductProvider()),
+        ChangeNotifierProvider(create: (_) => CategoryProvider()),
+        ChangeNotifierProvider(create: (_) => BrandProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()..load()),
         ChangeNotifierProvider(create: (_) => OrderProvider()),
         ChangeNotifierProvider(create: (_) => ProfileProvider())

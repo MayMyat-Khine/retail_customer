@@ -18,7 +18,12 @@ class ProductProvider with ChangeNotifier {
   int _page = 1;
   int _total = 0;
   String _activeBranchId = AppConstants.onlineBranchId;
+  String? _activeCategoryId;
+  String? _activeBrandId;
   bool loadingMore = false;
+
+  String? get activeCategoryId => _activeCategoryId;
+  String? get activeBrandId => _activeBrandId;
 
   List<Product> get products => _products;
   int get page => _page;
@@ -101,20 +106,38 @@ class ProductProvider with ChangeNotifier {
   }
 
   /// Single entry point for product listing: the first load (use
-  /// [search]/[branchId], [loadMore] = false) and pagination on scroll
+  /// [search]/[branchId]/[categoryId], [loadMore] = false) and pagination on scroll
   /// ([loadMore] = true). When [loadMore] is true it appends page `_page + 1`.
   /// A new search always restarts at page 1. `hasMore` is derived from
   /// `pagination.total` in the response.
   Future<void> fetchProducts({
     String? search,
     String? branchId,
+    String? categoryId,
+    String? brandId,
     int page = 1,
-    int limit = 5, //_pageSize,
+    int limit = _pageSize,
     bool loadMore = false,
   }) async {
-    final query = (search ?? searchQuery).trim();
-    _activeBranchId = branchId ?? AppConstants.onlineBranchId;
-    searchQuery = query;
+    String effectiveQuery;
+    String effectiveBranch;
+    String? effectiveCategory;
+    String? effectiveBrand;
+    if (loadMore) {
+      effectiveBranch = _activeBranchId;
+      effectiveCategory = _activeCategoryId;
+      effectiveBrand = _activeBrandId;
+      effectiveQuery = searchQuery;
+    } else {
+      if (branchId != null) _activeBranchId = branchId;
+      effectiveBranch = _activeBranchId;
+      _activeCategoryId = categoryId;
+      effectiveCategory = _activeCategoryId;
+      _activeBrandId = brandId;
+      effectiveBrand = _activeBrandId;
+      effectiveQuery = search ?? ""; //(search ?? searchQuery).trim();
+      searchQuery = effectiveQuery;
+    }
     final nextPage = loadMore ? _page + 1 : page;
     final requestId = ++_fetchRequestId;
     loading = true;
@@ -125,10 +148,12 @@ class ProductProvider with ChangeNotifier {
     notifyListeners();
     try {
       final res = await _api.getProductsByBranch(
-        _activeBranchId,
-        query.isEmpty ? null : query,
+        effectiveBranch,
+        effectiveQuery.isEmpty ? null : effectiveQuery,
         page: nextPage,
         limit: limit,
+        categoryId: effectiveCategory,
+        brandId: effectiveBrand,
       );
       if (requestId != _fetchRequestId) return;
 
@@ -139,14 +164,15 @@ class ProductProvider with ChangeNotifier {
           .toList();
       _products = loadMore ? [..._products, ...fetched] : fetched;
       _applyPagination(res.data, body, requestedPage: nextPage);
-      if (query.isEmpty) {
+      if (effectiveQuery.isEmpty && effectiveCategory == null && effectiveBrand == null) {
         await _cache(_products);
       }
     } catch (e) {
       if (requestId != _fetchRequestId) return;
       error = e.toString();
       if (!loadMore) {
-        if (query.isEmpty) await _loadCache();
+        if (effectiveQuery.isEmpty && effectiveCategory == null && effectiveBrand == null)
+          await _loadCache();
         error = _products.isEmpty ? error : 'Showing cached products (offline)';
       }
     } finally {

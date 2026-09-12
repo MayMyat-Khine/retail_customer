@@ -357,6 +357,28 @@ class ApiService {
 
   Future<Response> getBranches() => dio.get(ApiEndpoints.branches);
 
+  // ========== CATEGORY ==========
+
+  Future<Response> getCategories({
+    int page = 1,
+    int limit = 50,
+    String? search,
+  }) =>
+      dio.get(
+        ApiEndpoints.categoriesWithPagination(page, limit, search: search),
+      );
+
+  // ========== BRAND ==========
+
+  Future<Response> getBrands({
+    int page = 1,
+    int limit = 50,
+    String? search,
+  }) =>
+      dio.get(
+        ApiEndpoints.brandsWithPagination(page, limit, search: search),
+      );
+
   // ========== PRODUCT ==========
 
   Future<Response> getProductsByBranch(
@@ -364,21 +386,17 @@ class ApiService {
     String? search, {
     int page = 1,
     int limit = 20,
+    String? categoryId,
+    String? brandId,
   }) =>
-      search != null
-          ? dio.get(ApiEndpoints.productshWithPaginationFilter(
-              branchId,
-              page,
-              limit,
-              search: search,
-            ))
-          : dio.get(
-              // ApiEndpoints.productsByBranch(branchId),
-              ApiEndpoints.productshWithPaginationFilter(
-              branchId,
-              page,
-              limit,
-            ));
+      dio.get(ApiEndpoints.productshWithPaginationFilter(
+        branchId,
+        page,
+        limit,
+        search: search,
+        categoryId: categoryId,
+        brandId: brandId,
+      ));
 
   Future<Response> getProductById(String bid, String pid) => dio.get(
         ApiEndpoints.productById(bid, pid),

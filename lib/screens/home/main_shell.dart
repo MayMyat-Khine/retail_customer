@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:retail_customer/providers/brand_provider.dart';
 import 'package:retail_customer/providers/cart_provider.dart';
+import 'package:retail_customer/providers/category_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/currency_rate_provider.dart';
 import 'package:retail_customer/providers/product_provider.dart';
 import 'package:retail_customer/screens/home/home_screen.dart';
+import 'package:retail_customer/screens/products/brands_screen.dart';
 import 'package:retail_customer/screens/products/categories_screen.dart';
 import 'package:retail_customer/screens/cart/cart_screen.dart';
 import 'package:retail_customer/screens/orders/orders_screen.dart';
@@ -27,6 +30,8 @@ class _MainShellState extends State<MainShell> {
       context.read<CountryProvider>().loadCountries();
       context.read<CurrencyRateProvider>().loadRates();
       context.read<ProductProvider>().fetchProducts();
+      context.read<CategoryProvider>().fetchCategories();
+      context.read<BrandProvider>().fetchBrands();
     });
   }
 
@@ -39,9 +44,10 @@ class _MainShellState extends State<MainShell> {
     final pages = [
       HomeScreen(onNavigateTab: _onTab),
       const CategoriesScreen(),
+      const BrandsScreen(),
       const CartScreen(),
       const OrdersScreen(),
-      ProfileScreen(onNavigateToOrders: () => _onTab(3)),
+      ProfileScreen(onNavigateToOrders: () => _onTab(4)),
     ];
 
     return Scaffold(
@@ -59,9 +65,10 @@ class _MainShellState extends State<MainShell> {
               children: [
                 _navItem(0, Icons.home, Icons.home, 'Home'),
                 _navItem(1, Icons.grid_view_outlined, Icons.grid_view, 'Categories'),
-                _navItemWithBadge(2, Icons.shopping_bag_outlined, Icons.shopping_bag, 'Cart', cartCount),
-                _navItem(3, Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
-                _navItem(4, Icons.person_outline, Icons.person, 'Profile'),
+                _navItem(2, Icons.local_offer_outlined, Icons.local_offer, 'Brands'),
+                _navItemWithBadge(3, Icons.shopping_bag_outlined, Icons.shopping_bag, 'Cart', cartCount),
+                _navItem(4, Icons.inventory_2_outlined, Icons.inventory_2, 'Orders'),
+                _navItem(5, Icons.person_outline, Icons.person, 'Profile'),
               ],
             ),
           ),

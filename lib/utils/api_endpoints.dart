@@ -16,6 +16,34 @@ class ApiEndpoints {
   static const String branches = '/api/v1/branches';
   static String branchById(String id) => '/api/branch/$id';
 
+  // CATEGORY
+  static const String categories = '/api/v1/category';
+  static String categoriesWithPagination(
+    int page,
+    int limit, {
+    String? search,
+  }) {
+    var endpoint = "/api/v1/categories?page=$page&limit=$limit";
+    if (search != null && search.trim().isNotEmpty) {
+      endpoint += "&search=${Uri.encodeComponent(search)}";
+    }
+    return endpoint;
+  }
+
+  // BRAND
+  static const String brands = '/api/v1/brands';
+  static String brandsWithPagination(
+    int page,
+    int limit, {
+    String? search,
+  }) {
+    var endpoint = "/api/v1/brands?page=$page&limit=$limit";
+    if (search != null && search.trim().isNotEmpty) {
+      endpoint += "&search=${Uri.encodeComponent(search)}";
+    }
+    return endpoint;
+  }
+
   // PRODUCT
   // static const String products =
   //     "/api/v1/customer/branch/:id/products"; //'/api/v1/customer/products';
@@ -29,11 +57,20 @@ class ApiEndpoints {
     int page,
     int count, {
     String? search,
+    String? categoryId,
+    String? brandId,
   }) {
     var endpoint = "/api/v1/products?page=$page&limit=$count&branchId=$bid";
 
     if (search != null && search.trim().isNotEmpty) {
       endpoint += "&search=${Uri.encodeComponent(search)}";
+    }
+    if (categoryId != null && categoryId.trim().isNotEmpty) {
+      endpoint += "&categoryId=${Uri.encodeComponent(categoryId)}";
+    }
+    if (brandId != null && brandId.trim().isNotEmpty) {
+      endpoint +=
+          "&brandId=${Uri.encodeComponent(brandId)}&brand=${Uri.encodeComponent(brandId)}";
     }
     print("Product Endpoint $endpoint");
 
