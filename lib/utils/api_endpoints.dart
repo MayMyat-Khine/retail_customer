@@ -77,6 +77,18 @@ class ApiEndpoints {
     return endpoint;
   }
 
+  // FORGET PASSWORD (OTP flow)
+  static const String forgetPassword = '/api/v1/forgetPassword';
+  static const String forgetPasswordAlt = '/forgetPassword';
+  static const String verifyPassword = '/api/v1/verifyPassword';
+  static const String verifyPasswordAlt = '/verifyPassword';
+  static const String resetPassword = '/api/v1/resetPassword';
+  static const String resetPasswordAlt = '/resetPassword';
+
+  // REGISTER EMAIL VERIFICATION
+  static const String verifyEmail = '/api/v1/verify-email';
+  static const String verifyEmailAlt = '/verify-email';
+
   // ORDER
   static const String order = '/api/v1/order';
   static const String orders = '/api/v1//orders/me';

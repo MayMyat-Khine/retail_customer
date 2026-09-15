@@ -297,18 +297,21 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           content: Text('Profile updated successfully'),
         ),
       );
-      final auth = context.read<AuthProvider>();
-      await auth.logout();
-      await context.read<CartProvider>().clear();
-      await Future.delayed(const Duration(milliseconds: 100));
+      final profile = context.read<ProfileProvider>();
+      if (profile.xReset) {
+        final auth = context.read<AuthProvider>();
+        await auth.logout();
+        await context.read<CartProvider>().clear();
+        await Future.delayed(const Duration(milliseconds: 100));
 
-      // Navigator.pop(context, true);
-      Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-        MaterialPageRoute(
-          builder: (_) => const LoginScreen(),
-        ),
-        (route) => false,
-      );
+        // Navigator.pop(context, true);
+        Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+          MaterialPageRoute(
+            builder: (_) => const LoginScreen(),
+          ),
+          (route) => false,
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

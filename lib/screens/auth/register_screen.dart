@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:retail_customer/models/country.dart';
 import 'package:retail_customer/providers/auth_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
-import 'package:retail_customer/providers/currency_rate_provider.dart';
+import 'package:retail_customer/screens/auth/register_otp_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -17,6 +17,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _name = TextEditingController();
   final _pass = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   bool _obscure = true;
 
   @override
@@ -28,7 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _name.dispose();
-
+    _email.dispose();
     _pass.dispose();
     _phone.dispose();
     super.dispose();
@@ -38,21 +39,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!_formKey.currentState!.validate()) return;
     final region = context.read<CountryProvider>().selectedCountry?.id;
     if (region == null) return;
+    final email = _email.text.trim();
     final auth = context.read<AuthProvider>();
-    final ok = await auth.register(
-      name: _name.text.trim(),
-      password: _pass.text,
-      phone:
-          //  (context.read<CountryProvider>().selectedCountry?.dialCode ?? "") +
-          _phone.text.trim(),
-      region: region,
-    );
-    if (ok && mounted) {
-      // Sync currency to the region returned by the server.
-      context.read<CountryProvider>().selectRegion(auth.regionId);
-      // Fetch current rates for USD conversions.
-      context.read<CurrencyRateProvider>().loadRates();
-      Navigator.of(context).popUntil((r) => r.isFirst);
+    final (ok, msg) = await auth.verifyEmail(email: email);
+    if (!mounted) return;
+    if (ok) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(msg), backgroundColor: const Color(0xFFF43F5E)));
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => RegisterOtpScreen(
+            name: _name.text.trim(),
+            phone: _phone.text.trim(),
+            password: _pass.text,
+            email: email,
+            region: region,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red));
     }
   }
 
@@ -148,6 +156,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(height: 12),
             TextFormField(
+              controller: _email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                  labelText: 'Email', prefixIcon: Icon(Icons.email_outlined)),
+              validator: (v) {
+                final s = v?.trim() ?? '';
+                if (s.isEmpty) return 'Email is required';
+                final emailRegex = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+                if (!emailRegex.hasMatch(s)) return 'Enter a valid email';
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
               controller: _phone,
               decoration: InputDecoration(
                 labelText: 'Phone',
@@ -231,7 +253,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       width: 22,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Register'),
+                  : const Text('Verify OTP'),
             ),
           ],
         ),

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:retail_customer/providers/auth_provider.dart';
 import 'package:retail_customer/utils/api_endpoints.dart';
 import 'package:retail_customer/utils/constants.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,6 +35,11 @@ class ApiService {
         onRequest: (options, handler) async {
           final isPublicAuthEndpoint = options.path == ApiEndpoints.login ||
               options.path == ApiEndpoints.countries ||
+              options.path.contains('forgetPassword') ||
+              options.path.contains('verifyPassword') ||
+              options.path.contains('resetPassword') ||
+              options.path.contains('verify-email') ||
+              options.path.contains('verifyEmail') ||
               (options.path == ApiEndpoints.customer &&
                   options.method != "PATCH");
 
@@ -141,6 +147,7 @@ class ApiService {
           message.isNotEmpty
               ? message
               : 'You are not authorized to perform this action.',
+          onTapFunc: () => onUnauthorized?.call(),
         );
       }
 
@@ -232,10 +239,7 @@ class ApiService {
     // --------------------------------------------------
 
     if (message.isNotEmpty) {
-      _showGlobalError(
-        'Request Failed',
-        message,
-      );
+      _showGlobalError('Request Failed', message);
     } else {
       _showGlobalError(
         'Request Failed',
@@ -291,14 +295,9 @@ class ApiService {
     onUnauthorized?.call();
   }
 
-  void _showGlobalError(
-    String title,
-    String message,
-  ) {
-    onGlobalError?.call(
-      title: title,
-      message: message,
-    );
+  void _showGlobalError(String title, String message,
+      {VoidCallback? onTapFunc}) {
+    onGlobalError?.call(title: title, message: message, onTapFunc: onTapFunc);
   }
 
   // ========== CUSTOMER ==========
@@ -436,11 +435,63 @@ class ApiService {
   Future<Response> getOrderById(String id) => dio.get(
         ApiEndpoints.orderById(id),
       );
+
+  // ========== FORGET PASSWORD (OTP) ==========
+
+  Future<Response> forgetPassword(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.forgetPassword, data: data);
+    } catch (e) {
+      // fallback to alt path without /api/v1
+      if (e is DioException && e.response?.statusCode == 404) {
+        return dio.post(ApiEndpoints.forgetPasswordAlt, data: data);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> verifyPassword(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.verifyPassword, data: data);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return dio.post(ApiEndpoints.verifyPasswordAlt, data: data);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> resetPassword(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.resetPassword, data: data);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        // fallback: some backends reuse verifyPassword for reset
+        try {
+          return await dio.post(ApiEndpoints.resetPasswordAlt, data: data);
+        } catch (_) {
+          return dio.post(ApiEndpoints.verifyPassword, data: data);
+        }
+      }
+      rethrow;
+    }
+  }
+
+  // ========== REGISTER EMAIL VERIFICATION ==========
+
+  Future<Response> verifyEmail(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.verifyEmail, data: data);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return dio.post(ApiEndpoints.verifyEmailAlt, data: data);
+      }
+      rethrow;
+    }
+  }
 }
 
 typedef VoidCallback = void Function();
 
-typedef GlobalApiErrorCallback = void Function({
-  required String title,
-  required String message,
-});
+typedef GlobalApiErrorCallback = void Function(
+    {required String title, required String message, VoidCallback? onTapFunc});

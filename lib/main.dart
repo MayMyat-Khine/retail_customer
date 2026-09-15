@@ -23,10 +23,10 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const RetailCustomerApp());
 
-  api.onGlobalError = ({
-    required String title,
-    required String message,
-  }) {
+  api.onGlobalError = (
+      {required String title,
+      required String message,
+      VoidCallback? onTapFunc}) {
     if (isShowingGlobalError) return;
     final context = navigatorKey.currentState?.overlay?.context;
 
@@ -43,6 +43,9 @@ void main() {
           TextButton(
             onPressed: () {
               Navigator.pop(context);
+              if (onTapFunc != null) {
+                onTapFunc();
+              }
               // Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
               //   MaterialPageRoute(
               //     builder: (_) => const MainShell(),
@@ -95,6 +98,11 @@ class _Gate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    ApiService apiService = ApiService();
+
+    apiService.onUnauthorized = () {
+      context.read<AuthProvider>().logout();
+    };
     return Consumer<AuthProvider>(
       builder: (context, auth, _) {
         if (auth.isAuthenticated) return const MainShell();

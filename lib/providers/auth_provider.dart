@@ -177,12 +177,48 @@ class AuthProvider with ChangeNotifier {
     isAuthenticated = false;
   }
 
+  Future<(bool, String)> verifyEmail({required String email}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {'email': email, 'purpose': 'REGISTER'};
+      final res = await _api.verifyEmail(payload);
+      final data = res.data;
+      String msg = 'Verification email sent';
+      bool ok = true;
+      if (data is Map) {
+        msg = data['message']?.toString() ?? msg;
+        if (data['success'] == false) ok = false;
+        if (data['error'] != null) ok = false;
+      }
+      if (res.statusCode != null &&
+          res.statusCode! >= 200 &&
+          res.statusCode! < 300) ok = true;
+      // treat explicit false as failure
+      if (data is Map && data['success'] == false) ok = false;
+      return (ok, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
   /// POST /api/customer — registration returns token
   Future<bool> register({
     required String name,
     required String password,
     String? phone,
     String? region,
+    String? email,
+    String? otp,
   }) async {
     isLoading = true;
     error = null;
@@ -191,8 +227,11 @@ class AuthProvider with ChangeNotifier {
       final payload = {
         'name': name,
         'password': password,
+        'purpose': "REGISTER",
         if (phone != null && phone.isNotEmpty) 'phone_number': phone,
         if (region != null && region.isNotEmpty) 'region': region,
+        if (email != null && email.isNotEmpty) 'email': email,
+        if (otp != null && otp.isNotEmpty) 'otp': otp,
       };
       print(payload);
       final res = await _api.registerCustomer(payload);
@@ -365,5 +404,139 @@ class AuthProvider with ChangeNotifier {
   void clearError() {
     error = null;
     notifyListeners();
+  }
+
+  // ========== FORGET PASSWORD FLOW ==========
+
+  Future<(bool, String)> requestForgetPassword(
+      {required String identifier}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {
+        'phone_number': identifier,
+        'phone': identifier,
+        'identifier': identifier,
+        'mobile': identifier,
+      };
+      final res = await _api.forgetPassword(payload);
+      final data = res.data;
+      final msg = data is Map
+          ? (data['message']?.toString() ?? 'OTP sent')
+          : 'OTP sent';
+      return (true, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<(bool, String)> verifyOtp(
+      {required String identifier, required String otp}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {
+        'phone_number': identifier,
+        'phone': identifier,
+        'identifier': identifier,
+        'otp': otp,
+        'pin': otp,
+        'code': otp,
+      };
+      final res = await _api.verifyPassword(payload);
+      final data = res.data;
+      // backend may return {success: true} or {verified: true} or boolean true
+      bool ok = false;
+      String msg = 'Verified';
+      if (data is Map) {
+        if (data['success'] == true ||
+            data['verified'] == true ||
+            data['data'] == true) ok = true;
+        if (data['body'] == true) ok = true;
+        if (data['message']?.toString().toLowerCase().contains('success') ==
+            true) ok = true;
+        if (data['status'] == true) ok = true;
+        // if no explicit flag but status 200, treat as success
+        if (!ok && (data['message'] != null || data.containsKey('token')))
+          ok = true;
+        msg = data['message']?.toString() ?? msg;
+        // if API returns false explicitly
+        if (data['success'] == false || data['verified'] == false) ok = false;
+      } else if (data == true) {
+        ok = true;
+      }
+      // fallback: HTTP 200 without error is success
+      if (res.statusCode != null &&
+          res.statusCode! >= 200 &&
+          res.statusCode! < 300) {
+        // if we couldn't determine, assume true unless explicit false
+        if (data is Map &&
+            (data['success'] == false || data['verified'] == false)) {
+          ok = false;
+        } else {
+          ok = true;
+        }
+      }
+      return (ok, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<(bool, String)> resetPassword(
+      {required String identifier,
+      required String password,
+      String? otp}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {
+        'phone_number': identifier,
+        'phone': identifier,
+        'identifier': identifier,
+        'password': password,
+        'new_password': password,
+        'newPassword': password,
+        if (otp != null) 'otp': otp,
+        if (otp != null) 'pin': otp,
+        if (otp != null) 'code': otp,
+      };
+      final res = await _api.resetPassword(payload);
+      final data = res.data;
+      String msg = 'Password reset successful';
+      if (data is Map) {
+        msg = data['message']?.toString() ?? msg;
+      }
+      return (true, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
   }
 }

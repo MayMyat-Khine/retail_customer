@@ -8,7 +8,7 @@ class ProfileProvider extends ChangeNotifier {
 
   bool isLoading = false;
   String? error;
-
+  bool xReset = false;
   Future<bool> updateProfile({
     required String name,
     String? phone,
@@ -18,7 +18,7 @@ class ProfileProvider extends ChangeNotifier {
     isLoading = true;
     error = null;
     notifyListeners();
-
+    xReset = false;
     try {
       final formData = FormData();
 
@@ -30,12 +30,14 @@ class ProfileProvider extends ChangeNotifier {
         formData.fields.add(
           MapEntry('phone_number', phone),
         );
+        xReset = true;
       }
 
       if (password != null && password.isNotEmpty && password != "") {
         formData.fields.add(
           MapEntry('password', password),
         );
+        xReset = true;
       }
 
       if (image != null) {

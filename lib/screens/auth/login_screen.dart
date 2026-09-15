@@ -4,6 +4,7 @@ import 'package:retail_customer/models/country.dart';
 import 'package:retail_customer/providers/auth_provider.dart';
 import 'package:retail_customer/providers/country_provider.dart';
 import 'package:retail_customer/providers/currency_rate_provider.dart';
+import 'package:retail_customer/screens/auth/forget_password_screen.dart';
 import 'package:retail_customer/screens/auth/register_screen.dart';
 import 'package:retail_customer/screens/home/main_shell.dart';
 
@@ -202,7 +203,15 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'Password must be at least 6 characters'
                         : null,
                   ),
-                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ForgetPasswordScreen())),
+                      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 4), minimumSize: const Size(0, 32)),
+                      child: const Text('Forget Password?', style: TextStyle(color: Color(0xFFF43F5E), fontWeight: FontWeight.w600, fontSize: 13)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
