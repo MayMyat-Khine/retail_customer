@@ -58,10 +58,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ),
         ),
       );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red));
     }
+    // else {
+    //   ScaffoldMessenger.of(context).showSnackBar(
+    //       SnackBar(content: Text(msg), backgroundColor: Colors.red));
+    // }
   }
 
   Future<void> _showCountryPicker() async {

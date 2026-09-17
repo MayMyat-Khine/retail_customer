@@ -39,6 +39,8 @@ class ApiService {
               options.path.contains('verifyPassword') ||
               options.path.contains('resetPassword') ||
               options.path.contains('verify-email') ||
+              options.path.contains('verify-otp') ||
+              options.path.contains('reset-password') ||
               options.path.contains('verifyEmail') ||
               (options.path == ApiEndpoints.customer &&
                   options.method != "PATCH");
@@ -485,6 +487,30 @@ class ApiService {
     } catch (e) {
       if (e is DioException && e.response?.statusCode == 404) {
         return dio.post(ApiEndpoints.verifyEmailAlt, data: data);
+      }
+      rethrow;
+    }
+  }
+
+  // ========== FORGET PASSWORD EMAIL OTP (new) ==========
+
+  Future<Response> verifyOtp(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.verifyOtp, data: data);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return dio.post(ApiEndpoints.verifyOtpAlt, data: data);
+      }
+      rethrow;
+    }
+  }
+
+  Future<Response> resetPasswordKebab(Map<String, dynamic> data) async {
+    try {
+      return await dio.post(ApiEndpoints.resetPasswordKebab, data: data);
+    } catch (e) {
+      if (e is DioException && e.response?.statusCode == 404) {
+        return dio.post(ApiEndpoints.resetPasswordKebabAlt, data: data);
       }
       rethrow;
     }

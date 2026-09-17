@@ -177,12 +177,13 @@ class AuthProvider with ChangeNotifier {
     isAuthenticated = false;
   }
 
-  Future<(bool, String)> verifyEmail({required String email}) async {
+  Future<(bool, String)> verifyEmail(
+      {required String email, String purpose = 'REGISTER'}) async {
     isLoading = true;
     error = null;
     notifyListeners();
     try {
-      final payload = {'email': email, 'purpose': 'REGISTER'};
+      final payload = {'email': email, 'purpose': purpose};
       final res = await _api.verifyEmail(payload);
       final data = res.data;
       String msg = 'Verification email sent';
@@ -527,6 +528,103 @@ class AuthProvider with ChangeNotifier {
         msg = data['message']?.toString() ?? msg;
       }
       return (true, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  // ========== NEW FORGET PASSWORD EMAIL FLOW (kebab endpoints) ==========
+
+  Future<(bool, String)> verifyOtpEmail(
+      {required String email, required String otp}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {
+        'email': email,
+        'otp': otp,
+        'purpose': "FORGET_PASSWORD"
+      };
+      final res = await _api.verifyOtp(payload);
+      final data = res.data;
+      bool ok = false;
+      String msg = 'Verified';
+      if (data is Map) {
+        if (data['success'] == true ||
+            data['verified'] == true ||
+            data['data'] == true) ok = true;
+        if (data['body'] == true) ok = true;
+        if (data['message']?.toString().toLowerCase().contains('success') ==
+            true) ok = true;
+        if (data['status'] == true) ok = true;
+        if (!ok && (data['message'] != null || data.containsKey('token')))
+          ok = true;
+        msg = data['message']?.toString() ?? msg;
+        if (data['success'] == false || data['verified'] == false) ok = false;
+      } else if (data == true) {
+        ok = true;
+      }
+      if (res.statusCode != null &&
+          res.statusCode! >= 200 &&
+          res.statusCode! < 300) {
+        if (data is Map &&
+            (data['success'] == false || data['verified'] == false)) {
+          ok = false;
+        } else {
+          ok = true;
+        }
+      }
+      return (ok, msg);
+    } on DioException catch (e) {
+      final msg = _dioErrorMessage(e);
+      error = msg;
+      return (false, msg);
+    } catch (e) {
+      error = e.toString();
+      return (false, error!);
+    } finally {
+      isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<(bool, String)> resetPasswordEmail(
+      {required String email,
+      required String otp,
+      required String newPassword}) async {
+    isLoading = true;
+    error = null;
+    notifyListeners();
+    try {
+      final payload = {
+        'email': email,
+        'otp': otp,
+        'pin': otp,
+        'code': otp,
+        'new_password': newPassword,
+        'newPassword': newPassword,
+        'password': newPassword,
+        'confirm_password': newPassword,
+      };
+      final res = await _api.resetPasswordKebab(payload);
+      final data = res.data;
+      String msg = 'Password reset successful';
+      bool ok = true;
+      if (data is Map) {
+        msg = data['message']?.toString() ?? msg;
+        if (data['success'] == false) ok = false;
+      }
+      if (res.statusCode != null && res.statusCode! >= 400) ok = false;
+      return (ok, msg);
     } on DioException catch (e) {
       final msg = _dioErrorMessage(e);
       error = msg;

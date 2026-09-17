@@ -89,6 +89,12 @@ class ApiEndpoints {
   static const String verifyEmail = '/api/v1/verify-email';
   static const String verifyEmailAlt = '/verify-email';
 
+  // FORGET PASSWORD EMAIL OTP (new spec - kebab)
+  static const String verifyOtp = '/api/v1/verify-otp';
+  static const String verifyOtpAlt = '/verify-otp';
+  static const String resetPasswordKebab = '/api/v1/reset-password';
+  static const String resetPasswordKebabAlt = '/reset-password';
+
   // ORDER
   static const String order = '/api/v1/order';
   static const String orders = '/api/v1//orders/me';

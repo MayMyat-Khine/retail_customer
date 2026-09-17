@@ -85,9 +85,9 @@ class _RegisterOtpScreenState extends State<RegisterOtpScreen> {
     } else {
       // OTP incorrect or other failure -> clear automatically
       _clearOtp();
-      final msg = auth.error ?? 'Registration failed. Please check OTP.';
-      ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(msg), backgroundColor: Colors.red));
+      // final msg = auth.error ?? 'Registration failed. Please check OTP.';
+      // ScaffoldMessenger.of(context).showSnackBar(
+      //     SnackBar(content: Text(msg), backgroundColor: Colors.red));
     }
   }
 

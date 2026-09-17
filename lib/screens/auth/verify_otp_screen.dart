@@ -31,6 +31,14 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
     super.dispose();
   }
 
+  void _clearOtp() {
+    _otpCtrl.clear();
+    if (mounted) setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focusNode.requestFocus();
+    });
+  }
+
   Future<void> _verify() async {
     final otp = _otpCtrl.text.trim();
     if (otp.length != 6) {
@@ -38,13 +46,18 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
       return;
     }
     final auth = context.read<AuthProvider>();
-    final (ok, msg) = await auth.verifyOtp(identifier: widget.identifier, otp: otp);
+    final isEmail = widget.identifier.contains('@');
+    final (ok, msg) = isEmail
+        ? await auth.verifyOtpEmail(email: widget.identifier, otp: otp)
+        : await auth.verifyOtp(identifier: widget.identifier, otp: otp);
     if (!mounted) return;
     if (ok) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: _rose));
       Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => ResetPasswordScreen(identifier: widget.identifier, otp: otp)));
     } else {
+      _clearOtp();
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: Colors.red));
+      showDialog(context: context, builder: (_) => AlertDialog(title: const Text('Verification failed'), content: Text(msg), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))]));
     }
   }
 
@@ -138,8 +151,15 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                 onPressed: auth.isLoading
                     ? null
                     : () async {
-                        final (ok, msg) = await context.read<AuthProvider>().requestForgetPassword(identifier: widget.identifier);
-                        if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: ok ? _rose : Colors.red));
+                        _clearOtp();
+                        final isEmail = widget.identifier.contains('@');
+                        final (ok, msg) = isEmail
+                            ? await context.read<AuthProvider>().verifyEmail(email: widget.identifier, purpose: 'FORGET_PASSWORD')
+                            : await context.read<AuthProvider>().requestForgetPassword(identifier: widget.identifier);
+                        if (mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg), backgroundColor: ok ? _rose : Colors.red));
+                          _clearOtp();
+                        }
                       },
                 child: const Text('Resend code', style: TextStyle(color: _rose, fontWeight: FontWeight.w600)),
               ),
